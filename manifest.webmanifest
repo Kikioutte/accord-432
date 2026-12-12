@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Accord 432",
+  "short_name": "Accord 432",
+  "lang": "fr",
+  "description": "Un lecteur pour tes morceaux 432 Hz, même hors connexion.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111522",
+  "theme_color": "#111522",
+  "icons": [
+    {"src": "static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "static/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
