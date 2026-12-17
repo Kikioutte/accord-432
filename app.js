@@ -570,30 +570,33 @@ function onlineInfo(t){
 }
 function available(t){return unlocked()||localAudio(t)||Boolean(t.stream);}
 function askKey(){
- const file=node('input');file.type='file';file.accept='.json,application/json';
- const pw=node('input');pw.type='password';pw.autocomplete='off';pw.placeholder='Mot de passe';
- pw.setAttribute('aria-label','Mot de passe du fichier de clé');
- const status=node('p','Sélectionne Accord-432-cle-privee.json et saisis ton mot de passe. La clé reste sur cet appareil.');
+ const pw=node('input');pw.type='password';pw.autocomplete='current-password';
+ pw.placeholder='Mot de passe';pw.autocapitalize='none';pw.spellcheck=false;
+ pw.setAttribute('aria-label','Mot de passe de la collection');
+ const status=node('p','Saisis ton mot de passe une fois pour les 49 titres. L’accès sera mémorisé sur cet appareil.');
  status.setAttribute('role','status');
- const submit=button('Activer',async()=>{
-  if(!file.files[0]||!pw.value){status.textContent='Choisis le fichier de clé et saisis ton mot de passe.';return;}
+ const submit=button('Déverrouiller',async()=>{
+  if(submit.disabled)return;
+  if(!pw.value){status.textContent='Saisis ton mot de passe.';pw.focus();return;}
   submit.disabled=true;
+  status.textContent='Vérification en cours…';
   try{
-   const stored=await unlock(file.files[0],pw.value);
-   pw.value='';file.value='';closeDialog();showOnline();
-   notice(stored?'Collection activée sur cet appareil.':'Clé active uniquement pour cette session.');
-  }catch{status.textContent='Vérifie le fichier et le mot de passe.';}
+   const stored=await unlock(pw.value);
+   pw.value='';showOnline();
+   if(dialog.open&&dialog.contains(pw))closeDialog();
+   notice(stored?'Collection activée sur cet appareil.':'Accès valable pour cette session seulement.');
+  }catch{status.textContent='Mot de passe incorrect. Réessaie.';pw.select();}
   finally{submit.disabled=false;}
  },'pill primary');
- pw.addEventListener('keydown',e=>{if(e.key==='Enter')submit.click();});
- file.setAttribute('aria-label','Fichier de clé privé');
- modal('Collection privée',[status,file,pw],[submit,button('Annuler',closeDialog)]);
- dialog.addEventListener('close',()=>{pw.value='';file.value='';},{once:true});
+ pw.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)submit.click();});
+ modal('Collection privée',[status,pw],[submit,button('Annuler',closeDialog)]);
+ dialog.addEventListener('close',()=>{pw.value='';},{once:true});
+ pw.focus();
 }
 $('unlock').onclick=askKey;
 $('forget').onclick=async()=>{
  if(track(ui.active)?.localId){++ui.generation;clearAudio();ui.active=null;ui.queue=[];removePosition();setupSession(null);}
- try{await forgetKey();notice('Clé oubliée. Le fichier d’origine est intact.');}
+ try{await forgetKey();notice('Accès retiré sur cet appareil.');}
  catch{notice('Impossible de confirmer la suppression de la clé enregistrée.');}
  showOnline();renderPlayer();renderLibrary();
 };
@@ -616,7 +619,7 @@ function showOnline(){
  const playable=rows.filter(available);
  $('unlock').hidden=unlocked();
  $('forget').hidden=!unlocked();
- $('vault-status').textContent=unlocked()?'Collection déverrouillée. Le lecteur prépare le titre suivant en mémoire.':'Pour écouter sans importer, ouvre ta clé privée une fois dans cette app.';
+ $('vault-status').textContent=unlocked()?'Collection déverrouillée. Le lecteur prépare le titre suivant en mémoire.':'Un seul mot de passe pour les 49 titres, à saisir une fois sur cet appareil.';
  $('session-pack').hidden=unlocked()||online.every(localAudio);
  $('session-note').textContent=online.filter(available).length+' titres disponibles. Pour les 49, ouvre le ZIP à chaque session ou importe-le une fois. Le ZIP reste dans Fichiers.';
  function listen(t){
@@ -633,7 +636,7 @@ function showOnline(){
   const main=button('',()=>listen(t),'track-main');
   const mark=node('span',undefined,'track-art');mark.append(icon('play'));
   const info=node('span',undefined,'track-info');
-  const provider=localAudio(t)?'Sur cet appareil':available(t)?'En ligne':'Clé requise';
+  const provider=localAudio(t)?'Sur cet appareil':available(t)?'En ligne':'Mot de passe requis';
   info.append(node('strong',t.title),node('small',provider+' · '+t.artist));
   main.append(mark,info);
   const more=button('',()=>onlineInfo(t),'icon');

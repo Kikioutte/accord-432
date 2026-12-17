@@ -1,4 +1,4 @@
-// Only the encrypted audio is public. The key file and passphrase stay on the device.
+// The audio key is wrapped under a password. Only the wrapped version is public.
 const encoder=new TextEncoder();
 const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 let key=null, pending=null;
@@ -23,13 +23,11 @@ async function saved(action,value){
 export async function restoreKey(){
  try{const k=await saved('get');if(k && !k.extractable && k.algorithm.name==='AES-GCM')key=k;}catch{}
 }
-export async function unlock(file,password){
- if(!file||file.size>2048)throw Error();
- const data=JSON.parse(await file.text());
- if(data.version!==1)throw Error();
+export async function unlock(password){
+ const data={"salt": "d53Gdtnh84nkh1MhWnjyvA==", "nonce": "khcnjYf13LZXHKZ/", "wrapped": "Cx4ufavIOjCLALYdGg99MRU5XR+wD8VgGnfRuAzvpyJv8Ci415OgGMoz98ktroab"};
  const base=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveKey']);
- const wrap=await crypto.subtle.deriveKey({name:'PBKDF2',salt:decode(data.salt),iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
- const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(data.nonce),additionalData:encoder.encode('Accord432-v1')},wrap,decode(data.wrapped));
+ const wrap=await crypto.subtle.deriveKey({name:'PBKDF2',salt:decode(data.salt),iterations:2400000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+ const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(data.nonce),additionalData:encoder.encode('Accord432-password-v2')},wrap,decode(data.wrapped));
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),b=>b.toString(16).padStart(2,'0')).join('');
  if(hash!=='8ad726d7afea30e14a51afe97fa95694f62385962ffca364ceb94a50362bcf5f')throw Error();
  key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
