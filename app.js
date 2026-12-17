@@ -1,3 +1,4 @@
+import {online} from './catalogue.js';
 import {addTrack, askDurability, estimateStorage, listTracks, readBlob, removeTrack} from './storage.js';
 import {isMP3, localTitle, readPack, safeHTTPS, sha256} from './files.js';
 
@@ -29,7 +30,7 @@ const rain = [
     "source": "https://podcasts.apple.com/us/podcast/432hz-binaural-healing-sleep-music-with-rain-sounds/id1512016028?i=1000630351010&uo=4"
   }
 ];
-function track(id){return ui.tracks.get(id) || rain.find(t=>t.id===id);}
+function track(id){return ui.tracks.get(id) || rain.find(t=>t.id===id) || online.find(t=>t.id===id && t.stream);}
 function node(tag,text,cls){
  const n=document.createElement(tag); if(text!==undefined)n.textContent=text; if(cls)n.className=cls; return n;
 }
@@ -143,7 +144,7 @@ function renderLibrary(){
  const rows=visible(), total=ui.tracks.size;
  $('track-count').textContent=rows.length===total?count(total):`${rows.length} / ${total}`;
  $('list-hint').textContent=total?'Sur cet appareil, prêts à écouter hors connexion.':'Choisis le ZIP de ta collection ou plusieurs fichiers MP3.';
- for(const b of document.querySelectorAll('.filters button')) b.setAttribute('aria-pressed',String(b.dataset.filter===ui.filter));
+ for(const b of document.querySelectorAll('.filters [data-filter]')) b.setAttribute('aria-pressed',String(b.dataset.filter===ui.filter));
  drawList($('track-list'),rows);
  $('empty').hidden=!!rows.length;
  $('empty-title').textContent=total?'Aucun morceau ici':'Une seule fois pour les 49 titres';
@@ -165,7 +166,7 @@ function renderPlayer(){
  const t=track(ui.active), has=Boolean(t), playing=has&&!audio.paused;
  $('playing-title').textContent=t?.title||'Choisis un morceau';
  $('playing-artist').textContent=t?.artist||'Bibliothèque et fichiers locaux';
- $('playing-origin').textContent=t?(t.stream?'Pluie 432 Hz • En ligne':t.collection?'Collection 432 • Hors ligne':'MP3 personnel • Hors ligne'):'Prêt à écouter';
+ $('playing-origin').textContent=t?(t.stream?(t.id.startsWith('online-')?'Collection • En ligne':'Pluie 432 Hz • En ligne'):t.collection?'Collection 432 • Hors ligne':'MP3 personnel • Hors ligne'):'Prêt à écouter';
  $('player-details').hidden=!has;
  $('play').disabled=!has;
  setIcon($('play'),playing?'pause':'play',playing?'Pause':'Écouter');
@@ -268,7 +269,8 @@ async function start(id,{autoplay=true,show=true,at=0}={}){
 function toggle(){
  if(!ui.active)return;
  if(!ui.url){ start(ui.active,{show:false,at:ui.pendingSeek});return; }
- if(audio.paused)playNow();else audio.pause();
+ if(audio.error&&track(ui.active)?.stream)start(ui.active,{show:false,at:ui.pendingSeek});
+ else if(audio.paused)playNow();else audio.pause();
 }
 function move(direction){
  const idx=ui.queue.indexOf(ui.active);
@@ -329,10 +331,11 @@ function closeDialog(){
 }
 dialog.querySelector('.dialog-close').addEventListener('click',closeDialog);
 dialog.addEventListener('cancel',e=>{ e.preventDefault(); closeDialog(); });
-dialog.addEventListener('close',()=>{if(dialogFocus?.isConnected)dialogFocus.focus({preventScroll:true});dialogFocus=null;});
+dialog.addEventListener('close',()=>{dialog.querySelector('iframe')?.remove();if(dialogFocus?.isConnected)dialogFocus.focus({preventScroll:true});dialogFocus=null;});
 function trackDetails(id){
  if(ui.busy)return;
  const t=track(id);if(!t)return;
+ if(t.id.startsWith('online-')){onlineInfo(t);return;}
  if(t.stream){
   modal(t.title,[node('p',t.artist),node('p','Lecture en ligne sans enregistrement dans la bibliothèque. Le navigateur peut conserver des données temporaires. Le podcast peut contenir de la publicité.'),link('Voir l’épisode',t.source)],[button('Fermer',closeDialog)]);
   return;
@@ -474,7 +477,7 @@ $('tab-lecture').addEventListener('click',e=>{e.preventDefault();go('lecture');}
 document.querySelector('.wordmark').addEventListener('click',e=>{e.preventDefault();go('bibliotheque');});
 window.addEventListener('hashchange',()=>setView(location.hash.slice(1)));
 $('search').addEventListener('input',renderLibrary);
-for(const b of document.querySelectorAll('.filters button'))b.addEventListener('click',()=>{ui.filter=b.dataset.filter;renderLibrary();});
+for(const b of document.querySelectorAll('.filters [data-filter]'))b.addEventListener('click',()=>{ui.filter=b.dataset.filter;renderLibrary();});
 $('seek').addEventListener('input',()=>{
  ui.scrubbing=true;const val=Number($('seek').value);$('elapsed').textContent=fmt(val);
  $('seek').setAttribute('aria-valuetext',fmt(val)+' sur '+fmt(audio.duration));
@@ -520,4 +523,61 @@ async function init(){
  }catch{notice('Impossible d’ouvrir le stockage local. Essaie dans Safari hors navigation privée.',7000);}
  renderLibrary();renderPlayer();updateStorage();setUpOffline();
 }
+let onlineMode='strong';
+function onlineInfo(t,play=false){
+ const parts=[node('p',t.artist)];
+ if(play && t.bandcamp){
+  audio.pause();
+  const player=node('iframe');
+  player.title='Bandcamp · '+t.title;
+  player.src='https://bandcamp.com/EmbeddedPlayer/track='+t.bandcamp+'/size=slim/bgcol=333333/linkcol=ffffff/tracklist=false/transparent=true/';
+  parts.push(player,node('p','Touche ▶ pour écouter. Fermer cette fenêtre arrête le lecteur Bandcamp.'));
+ }
+ parts.push(node('p',t.strong?'Accordage compatible avec un la proche de 432 Hz.':'Accordage à 432 Hz non confirmé.'),
+  node('p','Pic à 432 Hz dans '+t.tone+' des '+t.windows+' tranches complètes de 10 secondes. Une musique accordée à 432 Hz peut ne jamais jouer cette note.'),
+  node('p','Dans '+t.blocks+' tranches sur '+t.windows+', les notes dominantes sont proches de la grille du la à 432 Hz.'),
+  node('p','Mesures sur le MP3 de référence. La version diffusée peut varier.'),
+  link('Ouvrir la page de l’artiste',t.source));
+ modal(t.title,parts,[button('Fermer',closeDialog)]);
+}
+function showOnline(){
+ const q=normalize($('online-search').value.trim());
+ const matches={
+  strong:t=>t.strong,other:t=>!t.strong,tone:t=>t.tone===t.windows,all:()=>true
+ };
+ const rows=online.filter(t=>matches[onlineMode](t)&&normalize(t.title+' '+t.artist).includes(q));
+ for(const b of $('online-filters').querySelectorAll('button')){
+  b.setAttribute('aria-pressed',String(b.dataset.mode===onlineMode));
+ }
+ const hints={
+  strong:'Les notes mesurées sont cohérentes avec un la proche de 432 Hz.',
+  other:'La mesure ne suffit pas pour confirmer le 432 Hz.',
+  tone:'Pic détecté dans chaque tranche complète de 10 secondes. Son intensité peut varier.',
+  all:'Touche les trois points pour voir les mesures.'
+ };
+ $('online-count').textContent=count(rows.length)+' · '+hints[onlineMode];
+ $('online-list').replaceChildren(...rows.map(t=>{
+  const li=node('li',undefined,'track');
+  const main=button('',()=>{
+   if(t.bandcamp)onlineInfo(t,true);
+   else if(t.stream){ui.queue=[t.id];start(t.id);}
+   else {audio.pause();window.open(t.source,'_blank','noopener,noreferrer');}
+  },'track-main');
+  const mark=node('span',undefined,'track-art');mark.append(icon('play'));
+  const info=node('span',undefined,'track-info');
+  const provider=t.bandcamp?'Bandcamp':t.stream?'Écoute directe':'Pixabay ↗';
+  info.append(node('strong',t.title),node('small',provider+' · '+t.artist));
+  main.append(mark,info);
+  const more=button('',()=>onlineInfo(t),'icon');
+  setIcon(more,'more','Mesures et source de '+t.title);
+  li.append(main,node('span',fmt(t.duration),'track-dur'),more);
+  return li;
+ }));
+}
+for(const b of $('online-filters').querySelectorAll('button')){
+ b.addEventListener('click',()=>{onlineMode=b.dataset.mode;showOnline();});
+}
+$('online-search').addEventListener('input',showOnline);
+showOnline();
+
 init();

@@ -3,3 +3,15 @@
 Lecteur web hors ligne pour fichiers audio locaux. Les imports restent dans le navigateur. Les deux épisodes de pluie sont lus en ligne depuis leurs hébergeurs uniquement sur demande. Aucun MP3 n’est publié dans le dépôt. La lecture peut utiliser le réseau mobile et le cache temporaire du navigateur.
 
 Sur iPhone : ouvrir le site dans Safari, ajouter à l’écran d’accueil, ouvrir l’app, puis importer les morceaux ou un pack compatible depuis Fichiers.
+
+## Collection en ligne
+
+Ouvrir « Collection en ligne » pour écouter sans importer. Les 36 lecteurs officiels Bandcamp se chargent à la demande dans une fenêtre du site. La fermer arrête le lecteur. Huit titres utilisent les flux des artistes et cinq ouvrent leur fiche Pixabay. Les sites tiers peuvent traiter les données de connexion. Les imports locaux existants restent en place.
+
+## Comment lire les mesures
+
+Les mesures portent sur les MP3 de référence. Une version en streaming peut différer. Le filtre « La ≈ 432 Hz » est une estimation de l’accordage et ne certifie pas l’intention du musicien. Le filtre « Non confirmé » inclut aussi les cas ambigus, les tempéraments différents et les morceaux avec peu de notes stables.
+
+- Analyse mono à 4 kHz par fenêtres de dix secondes complètes. Sur chaque seconde, jusqu’à huit pics dominants entre 75 et 1 250 Hz sont comparés à la grille tempérée du la à 432 Hz. Les écarts, exprimés en centièmes de demi-ton, sont regroupés modulo 100 et pondérés par la racine de l’amplitude relative.
+- Le groupe « La ≈ 432 Hz » exige un mode lissé à ±5 cents, au moins 40 % du poids à ±8 cents et au moins 65 % de fenêtres cohérentes (mode à ±9 cents et plus de 32 % du poids à ±8 cents).
+- Le filtre de pic est indépendant. À chaque fenêtre complète, le niveau à 432 Hz doit dépasser la médiane de 424 à 440 Hz de 15 dB et être à moins de 60 dB du maximum spectral. Ce test ne prouve pas une tonalité continue seconde par seconde.

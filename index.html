@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#111522">
   <meta name="description" content="Un lecteur de musique 432 Hz pour écouter tes fichiers, même hors connexion.">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; media-src 'self' blob: https://content.rss.com https://rsscom.pdn.tritondigital.com https://pscrb.fm https://*.pscrb.fm https://afp-130748-injected.calisto.simplecastaudio.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; worker-src 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; frame-src https://bandcamp.com; media-src https://reenmusic.de https://static1.squarespace.com https://stevenhalpernmusic.com 'self' blob: https://content.rss.com https://rsscom.pdn.tritondigital.com https://pscrb.fm https://*.pscrb.fm https://afp-130748-injected.calisto.simplecastaudio.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; worker-src 'self';">
   <link rel="icon" href="static/accord.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="static/icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -46,9 +46,9 @@
       <section id="bibliotheque" aria-labelledby="titre-biblio">
         <div class="hero">
           <div class="hero-content">
-            <p class="eyebrow"><span class="star" aria-hidden="true">✦</span> Un lecteur hors ligne</p>
+            <p class="eyebrow"><span class="star" aria-hidden="true">✦</span> En ligne et hors connexion</p>
             <h1 id="titre-biblio" tabindex="-1">Ta musique,<br>à ton rythme.</h1>
-            <p class="hero-copy">Retrouve ta collection 432 Hz dans Fichiers et écoute-la même sans Internet.</p>
+            <p class="hero-copy">Écoute la collection en ligne ou importe tes MP3 pour les retrouver hors connexion.</p>
             <div class="hero-actions">
               <button id="hero-play" class="pill primary" type="button" ><svg aria-hidden="true"><use href="#i-folder"/></svg><span>Importer ma collection</span></button>
               <button id="hero-import" class="pill ghost" type="button"><svg aria-hidden="true"><use href="#i-folder"/></svg>Ajouter des MP3</button>
@@ -56,6 +56,20 @@
           </div>
           <div class="vinyl" aria-hidden="true"></div>
         </div>
+
+        <details id="online">
+          <summary>Collection en ligne · 49 titres</summary>
+          <p class="hint">Sans import sur l’iPhone. La lecture contacte le site indiqué et utilise Internet. Sur Bandcamp, touche ensuite ▶ dans le lecteur. Pixabay s’ouvre dans un nouvel onglet.</p>
+          <div class="search-wrap"><input id="online-search" type="search" aria-label="Rechercher en ligne" placeholder="Titre ou artiste…" autocomplete="off"></div>
+          <div class="filters" id="online-filters" role="group" aria-label="Mesures de la collection">
+            <button type="button" data-mode="strong">La ≈ 432 Hz · 29</button>
+            <button type="button" data-mode="other">Non confirmé · 20</button>
+            <button type="button" data-mode="tone">Pic à 432 Hz par tranche · 2</button>
+            <button type="button" data-mode="all">Tous · 49</button>
+          </div>
+          <p class="hint" id="online-count" aria-live="polite"></p>
+          <ul class="tracks" id="online-list" aria-label="Titres en ligne"></ul>
+        </details>
 
         <section aria-labelledby="rain-title">
           <div class="library-head compact">
