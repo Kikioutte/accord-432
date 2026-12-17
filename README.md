@@ -19,3 +19,9 @@ Les mesures portent sur les MP3 de référence. Une version en streaming peut di
 - Analyse mono à 4 kHz par fenêtres de dix secondes complètes. Sur chaque seconde, jusqu’à huit pics dominants entre 75 et 1 250 Hz sont comparés à la grille tempérée du la à 432 Hz. Les écarts, exprimés en centièmes de demi-ton, sont regroupés modulo 100 et pondérés par la racine de l’amplitude relative.
 - Le groupe « La ≈ 432 Hz » exige un mode lissé à ±5 cents, au moins 40 % du poids à ±8 cents et au moins 65 % de fenêtres cohérentes (mode à ±9 cents et plus de 32 % du poids à ±8 cents).
 - Le filtre de pic est indépendant. À chaque fenêtre complète, le niveau à 432 Hz doit dépasser la médiane de 424 à 440 Hz de 15 dB et être à moins de 60 dB du maximum spectral. Ce test ne prouve pas une tonalité continue seconde par seconde.
+
+## Activer la lecture privée
+
+Dans « Ma collection », toucher « Activer les 49 titres », sélectionner le fichier de clé JSON privé et saisir une seule fois son mot de passe. Utiliser directement l’app installée sur l’écran d’accueil. La clé non exportable est mémorisée dans IndexedDB sur cet appareil lorsque le navigateur le permet. Après effacement du stockage, changement de navigateur ou réinstallation, réutiliser le fichier et le mot de passe. « Oublier la clé » retire cet accès du lecteur. Cela ne verrouille pas les imports locaux ni les flux publics.
+
+Le site sert des fichiers chiffrés AES-256-GCM. Chaque morceau possède son propre vecteur d’initialisation et son identifiant est authentifié. Le fichier privé contient la clé protégée par mot de passe. Ne jamais le commettre. Les fichiers chiffrés sont publics, comme les titres et les artistes. L’application déchiffre un morceau complet en mémoire et prépare le suivant, sans ajouter les morceaux au cache hors connexion. La durée du démarrage dépend du débit. Le navigateur peut utiliser des fichiers temporaires.

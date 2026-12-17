@@ -1,3 +1,4 @@
+import {unlocked,restoreKey,unlock,forgetKey,prepare,take,cancelBuffer} from './vault.js';
 import {online} from './catalogue.js';
 import {addTrack, askDurability, estimateStorage, listTracks, readBlob, removeTrack} from './storage.js';
 import {isMP3, localTitle, readPack, safeHTTPS, sha256} from './files.js';
@@ -235,14 +236,17 @@ function playNow(){
 async function start(id,{autoplay=true,show=true,at=0}={}){
  const t=track(id);if(!t)return;
  if(show)go('lecture');
- if(ui.active===id&&ui.url&&!audio.error){ if(autoplay)playNow();return; }
+ if(ui.active===id&&ui.url&&!audio.error){ if(autoplay){playNow();bufferNext();}return; }
  const gen=++ui.generation;
  clearAudio(); ui.active=id;ui.pendingSeek=Number.isFinite(at)?Math.max(0,at):0;
  if(!ui.queue.includes(id))ui.queue=library().map(x=>x.id);
  $('play-note').textContent='Ouverture du morceau…';
  setupSession(t);renderPlayer();renderLibrary();savePosition();
  try{
-  if(t.stream && !localAudio(t)){
+  const encrypted=t.localId && !localAudio(t) && unlocked();
+  if(encrypted&&!autoplay){$('play-note').textContent='Touche Lecture pour reprendre.';return;}
+  if(!encrypted)cancelBuffer();
+  if(!encrypted && t.stream && !localAudio(t)){
    // No third-party request until a deliberate play action.
    if(!autoplay){$('play-note').textContent='Touche Lecture pour reprendre en ligne.';return;}
    ui.url=t.stream;
@@ -253,7 +257,7 @@ async function start(id,{autoplay=true,show=true,at=0}={}){
    return;
   }
   audio.preload='metadata';
-  const blob=sessionFiles.get(t.localId)||await readBlob(t.localId||id);
+  const blob=encrypted?await take(id):sessionFiles.get(t.localId)||await readBlob(t.localId||id);
   if(gen!==ui.generation)return;
   if(!(blob instanceof Blob) || !blob.size)throw new Error('Données locales introuvables.');
   ui.url=URL.createObjectURL(blob);
@@ -262,6 +266,10 @@ async function start(id,{autoplay=true,show=true,at=0}={}){
   if(autoplay)playNow();else audio.load();
  }catch{
   if(gen!==ui.generation)return;
+  if(t.localId&&unlocked()&&!localAudio(t)){
+   $('play-note').textContent='Chargement interrompu. Vérifie ta connexion et touche Lecture.';
+   return;
+  }
   $('play-note').textContent='Le fichier n’est plus disponible. Réimporte-le depuis Fichiers.';
   notice('Réimporte ce morceau depuis Fichiers.');
  }
@@ -295,7 +303,12 @@ audio.addEventListener('timeupdate',()=>{
  refreshTime();
  if(Date.now()-ui.lastSaved>2400){ ui.lastSaved=Date.now();savePosition();sessionState(); }
 });
-audio.addEventListener('playing',()=>{$('play-note').textContent='';renderPlayer();renderLibrary();sessionState();});
+function bufferNext(){
+ const next=nextItems()[0];
+ if(unlocked()&&next?.localId&&!localAudio(next))prepare(next.id);
+ else cancelBuffer();
+}
+audio.addEventListener('playing',()=>{bufferNext();$('play-note').textContent='';renderPlayer();renderLibrary();sessionState();});
 audio.addEventListener('pause',()=>{renderPlayer();renderLibrary();savePosition();sessionState();});
 audio.addEventListener('ended',()=>{
  if(nextItems().length)move(1);
@@ -513,6 +526,7 @@ async function setUpOffline(){
 async function init(){
  setView(location.hash.slice(1));
  try{
+  await restoreKey();
   for(const t of await listTracks())ui.tracks.set(t.id,t);
   const pos=getPosition();
   if(pos?.id&&track(pos.id)&&(!track(pos.id).localId||available(track(pos.id)))){
@@ -554,7 +568,35 @@ function onlineInfo(t){
   link('Ouvrir la page de l’artiste',t.source));
  modal(t.title,parts,[button('Fermer',closeDialog)]);
 }
-function available(t){return localAudio(t)||Boolean(t.stream);}
+function available(t){return unlocked()||localAudio(t)||Boolean(t.stream);}
+function askKey(){
+ const file=node('input');file.type='file';file.accept='.json,application/json';
+ const pw=node('input');pw.type='password';pw.autocomplete='off';pw.placeholder='Mot de passe';
+ pw.setAttribute('aria-label','Mot de passe du fichier de clé');
+ const status=node('p','Sélectionne Accord-432-cle-privee.json et saisis ton mot de passe. La clé reste sur cet appareil.');
+ status.setAttribute('role','status');
+ const submit=button('Activer',async()=>{
+  if(!file.files[0]||!pw.value){status.textContent='Choisis le fichier de clé et saisis ton mot de passe.';return;}
+  submit.disabled=true;
+  try{
+   const stored=await unlock(file.files[0],pw.value);
+   pw.value='';file.value='';closeDialog();showOnline();
+   notice(stored?'Collection activée sur cet appareil.':'Clé active uniquement pour cette session.');
+  }catch{status.textContent='Vérifie le fichier et le mot de passe.';}
+  finally{submit.disabled=false;}
+ },'pill primary');
+ pw.addEventListener('keydown',e=>{if(e.key==='Enter')submit.click();});
+ file.setAttribute('aria-label','Fichier de clé privé');
+ modal('Collection privée',[status,file,pw],[submit,button('Annuler',closeDialog)]);
+ dialog.addEventListener('close',()=>{pw.value='';file.value='';},{once:true});
+}
+$('unlock').onclick=askKey;
+$('forget').onclick=async()=>{
+ if(track(ui.active)?.localId){++ui.generation;clearAudio();ui.active=null;ui.queue=[];removePosition();setupSession(null);}
+ try{await forgetKey();notice('Clé oubliée. Le fichier d’origine est intact.');}
+ catch{notice('Impossible de confirmer la suppression de la clé enregistrée.');}
+ showOnline();renderPlayer();renderLibrary();
+};
 function showOnline(){
  const q=normalize($('online-search').value.trim());
  const matches={
@@ -572,10 +614,13 @@ function showOnline(){
  };
  $('online-count').textContent=count(rows.length)+' · '+hints[onlineMode];
  const playable=rows.filter(available);
- $('session-pack').hidden=online.every(localAudio);
+ $('unlock').hidden=unlocked();
+ $('forget').hidden=!unlocked();
+ $('vault-status').textContent=unlocked()?'Collection déverrouillée. Le lecteur prépare le titre suivant en mémoire.':'Pour écouter sans importer, ouvre ta clé privée une fois dans cette app.';
+ $('session-pack').hidden=unlocked()||online.every(localAudio);
  $('session-note').textContent=online.filter(available).length+' titres disponibles. Pour les 49, ouvre le ZIP à chaque session ou importe-le une fois. Le ZIP reste dans Fichiers.';
  function listen(t){
-  if(!available(t)){openSession();return;}
+  if(!available(t)){askKey();return;}
   ui.queue=playable.map(x=>x.id);
   start(t.id);
  }
@@ -588,7 +633,7 @@ function showOnline(){
   const main=button('',()=>listen(t),'track-main');
   const mark=node('span',undefined,'track-art');mark.append(icon('play'));
   const info=node('span',undefined,'track-info');
-  const provider=localAudio(t)?'Sur cet appareil':available(t)?'En ligne':'ZIP requis';
+  const provider=localAudio(t)?'Sur cet appareil':available(t)?'En ligne':'Clé requise';
   info.append(node('strong',t.title),node('small',provider+' · '+t.artist));
   main.append(mark,info);
   const more=button('',()=>onlineInfo(t),'icon');

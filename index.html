@@ -60,6 +60,11 @@
         <details id="online">
           <summary>Ma collection · 49 titres</summary>
           <p class="hint">Choisis un filtre puis lance la lecture. Les morceaux s’enchaînent dans l’ordre de la liste.</p>
+          <div id="vault">
+            <p class="hint" id="vault-status" role="status"></p>
+            <button type="button" class="pill primary" id="unlock">Activer les 49 titres</button>
+            <button type="button" class="pill ghost" id="forget" hidden>Oublier la clé sur cet appareil</button>
+          </div>
           <div id="session-pack">
             <button type="button" class="pill ghost" id="open-session">Ouvrir le ZIP sans importer</button>
             <input id="session-file" type="file" accept=".zip,application/zip" hidden>
