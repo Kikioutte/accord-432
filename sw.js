@@ -1,4 +1,4 @@
-const SHELL_CACHE='accord432-coquille-8';
+const SHELL_CACHE='accord432-coquille-9';
 const HOME=new URL('./',self.registration.scope).href;
 const names=['./','index.html','style.css','app.js','catalogue.js','files.js','storage.js','manifest.webmanifest','static/accord.svg','static/icon-180.png','static/icon-192.png','static/icon-512.png','static/icon-maskable-512.png'];
 const shell=new Set(names.map(s=>new URL(s,HOME).href));

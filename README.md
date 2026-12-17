@@ -4,9 +4,13 @@ Lecteur web hors ligne pour fichiers audio locaux. Les imports restent dans le n
 
 Sur iPhone : ouvrir le site dans Safari, ajouter à l’écran d’accueil, ouvrir l’app, puis importer les morceaux ou un pack compatible depuis Fichiers.
 
-## Collection en ligne
+## Ma collection · 49 titres
 
-Ouvrir « Collection en ligne » pour écouter sans importer. Les 36 lecteurs officiels Bandcamp se chargent à la demande dans une fenêtre du site. La fermer arrête le lecteur. Huit titres utilisent les flux des artistes et cinq ouvrent leur fiche Pixabay. Les sites tiers peuvent traiter les données de connexion. Les imports locaux existants restent en place.
+Choisir un filtre puis « Écouter à la suite ». Une recherche limite aussi la file. Le lecteur lit les titres disponibles dans l’ordre et s’arrête après le dernier. Toucher un morceau démarre la file à cet endroit.
+
+Les 49 titres sont reconnus par empreinte dans les imports. On peut également ouvrir le ZIP original depuis Fichiers pour la session. Cette option lit les morceaux directement dans le ZIP sans les recopier dans IndexedDB. Le système peut télécharger le ZIP si celui-ci est dans le cloud. Il faut le rouvrir après un rechargement.
+
+En l’absence de fichiers locaux, huit flux publics sont disponibles auprès des artistes. Aucun MP3 privé ni ZIP ne figure sur le site. Les fiches des artistes restent accessibles volontairement dans les informations. Les deux ambiances de pluie restent indépendantes de la file musicale.
 
 ## Comment lire les mesures
 
