@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#111522">
   <meta name="description" content="Un lecteur de musique 432 Hz pour écouter tes fichiers, même hors connexion.">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; media-src 'self' blob:; img-src 'self' data:; connect-src 'self'; object-src 'none'; worker-src 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; media-src 'self' blob: https://content.rss.com https://rsscom.pdn.tritondigital.com https://pscrb.fm https://*.pscrb.fm https://afp-130748-injected.calisto.simplecastaudio.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; worker-src 'self';">
   <link rel="icon" href="static/accord.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="static/icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -56,6 +56,14 @@
           </div>
           <div class="vinyl" aria-hidden="true"></div>
         </div>
+
+        <section aria-labelledby="rain-title">
+          <div class="library-head compact">
+            <div><p class="eyebrow muted">En ligne</p><h2 id="rain-title">Pluie 432 Hz</h2></div>
+          </div>
+          <p class="hint">Écoute en streaming sans import. La lecture utilise Internet et contacte les hébergeurs des podcasts. Privilégie le Wi-Fi.</p>
+          <ul id="rain-list" class="tracks" aria-label="Pluie en ligne"></ul>
+        </section>
 
         <div class="library-head">
           <div><p class="eyebrow muted">Tes morceaux</p><h2>Bibliothèque</h2></div>

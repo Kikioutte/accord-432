@@ -11,6 +11,25 @@ const ui={
  active:null, generation:0, url:null, pendingSeek:0,
  restore:0, lastSaved:0, scrubbing:false, busy:false, notice:null, importController:null
 };
+const rain = [
+  {
+    "id": "rain-33",
+    "title": "Pluie pour la nuit",
+    "artist": "Learn Powerful Meditation Techniques",
+    "duration": 28793,
+    "stream": "https://content.rss.com/episodes/397534/3055164/meditation-life-skills-podcast/2026_08_08_11_53_12_635febd3-0189-424a-bede-604c76242fb1.mp3",
+    "source": "https://podcasts.apple.com/us/podcast/8-hours-rain-sounds-for-sleep-study-432hz-miracle-tone/id1578918377?i=1000781067992&uo=4"
+  },
+  {
+    "id": "rain-11",
+    "title": "Musique binaurale et pluie",
+    "artist": "Deep Sleep Sounds",
+    "duration": 7342,
+    "stream": "https://pscrb.fm/rss/p/afp-130748-injected.calisto.simplecastaudio.com/15e47cba-87b2-4c97-8959-e5314b51d494/episodes/1b4b408c-3488-4239-b74d-cd36b170f475/audio/128/default.mp3?aid=rss_feed&awCollectionId=15e47cba-87b2-4c97-8959-e5314b51d494&awEpisodeId=1b4b408c-3488-4239-b74d-cd36b170f475&feed=iEtFYQyO",
+    "source": "https://podcasts.apple.com/us/podcast/432hz-binaural-healing-sleep-music-with-rain-sounds/id1512016028?i=1000630351010&uo=4"
+  }
+];
+function track(id){return ui.tracks.get(id) || rain.find(t=>t.id===id);}
 function node(tag,text,cls){
  const n=document.createElement(tag); if(text!==undefined)n.textContent=text; if(cls)n.className=cls; return n;
 }
@@ -98,9 +117,9 @@ function renderTrack(t,inQueue=false){
  main.setAttribute('aria-label','Écouter '+t.title+' par '+t.artist);
  const mark=node('span',undefined,'track-art');mark.setAttribute('aria-hidden','true');mark.append(icon(ui.active===t.id&&!audio.paused?'pause':'music'));
  const meta=node('span',undefined,'track-info');
- meta.append(node('strong',t.title),node('small',t.artist+(t.collection?' · Collection 432':' · MP3 personnel')));
+ meta.append(node('strong',t.title),node('small',t.artist+(t.stream?' · En ligne':t.collection?' · Collection 432':' · MP3 personnel')));
  main.append(mark,meta);
- main.addEventListener('click',()=>{ if(!inQueue) ui.queue=visible().map(x=>x.id); start(t.id,{show:true}); });
+ main.addEventListener('click',()=>{ if(!inQueue) ui.queue=t.stream?[t.id]:visible().map(x=>x.id); start(t.id,{show:true}); });
  const dur=node('span',t.duration?fmt(t.duration):'','track-dur');dur.setAttribute('aria-hidden','true');
  const more=node('button',undefined,'icon');
  more.type='button';more.dataset.track=t.id;more.dataset.action='more';
@@ -120,6 +139,7 @@ function drawList(target,items,isQueue=false){
  }
 }
 function renderLibrary(){
+ drawList($('rain-list'),rain);
  const rows=visible(), total=ui.tracks.size;
  $('track-count').textContent=rows.length===total?count(total):`${rows.length} / ${total}`;
  $('list-hint').textContent=total?'Sur cet appareil, prêts à écouter hors connexion.':'Choisis le ZIP de ta collection ou plusieurs fichiers MP3.';
@@ -139,13 +159,13 @@ function renderLibrary(){
 }
 function nextItems(){
  const idx=ui.queue.indexOf(ui.active);
- return (idx<0?[]:ui.queue.slice(idx+1)).map(x=>ui.tracks.get(x)).filter(Boolean);
+ return (idx<0?[]:ui.queue.slice(idx+1)).map(x=>track(x)).filter(Boolean);
 }
 function renderPlayer(){
- const t=ui.tracks.get(ui.active), has=Boolean(t), playing=has&&!audio.paused;
+ const t=track(ui.active), has=Boolean(t), playing=has&&!audio.paused;
  $('playing-title').textContent=t?.title||'Choisis un morceau';
  $('playing-artist').textContent=t?.artist||'Bibliothèque et fichiers locaux';
- $('playing-origin').textContent=t?(t.collection?'Collection 432 • Hors ligne':'MP3 personnel • Hors ligne'):'Prêt à écouter';
+ $('playing-origin').textContent=t?(t.stream?'Pluie 432 Hz • En ligne':t.collection?'Collection 432 • Hors ligne':'MP3 personnel • Hors ligne'):'Prêt à écouter';
  $('player-details').hidden=!has;
  $('play').disabled=!has;
  setIcon($('play'),playing?'pause':'play',playing?'Pause':'Écouter');
@@ -165,7 +185,7 @@ function renderPlayer(){
  refreshTime();
 }
 function refreshTime(){
- const t=ui.tracks.get(ui.active);
+ const t=track(ui.active);
  const duration=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:t?.duration||0;
  const time=audio.readyState>0&&Number.isFinite(audio.currentTime)?audio.currentTime:ui.pendingSeek||0;
  const range=$('seek');
@@ -196,7 +216,7 @@ function sessionState(){
 function clearAudio(){
  audio.pause();
  audio.removeAttribute('src');audio.load();
- if(ui.url)URL.revokeObjectURL(ui.url);
+ if(ui.url?.startsWith("blob:"))URL.revokeObjectURL(ui.url);
  ui.url=null;
 }
 function playNow(){
@@ -212,15 +232,26 @@ function playNow(){
  }catch{notice('Impossible de démarrer la lecture.');}
 }
 async function start(id,{autoplay=true,show=true,at=0}={}){
- const t=ui.tracks.get(id);if(!t)return;
+ const t=track(id);if(!t)return;
  if(show)go('lecture');
- if(ui.active===id&&ui.url){ if(autoplay)playNow();return; }
+ if(ui.active===id&&ui.url&&!audio.error){ if(autoplay)playNow();return; }
  const gen=++ui.generation;
  clearAudio(); ui.active=id;ui.pendingSeek=Number.isFinite(at)?Math.max(0,at):0;
  if(!ui.queue.includes(id))ui.queue=library().map(x=>x.id);
  $('play-note').textContent='Ouverture du morceau…';
  setupSession(t);renderPlayer();renderLibrary();savePosition();
  try{
+  if(t.stream){
+   // No third-party request until a deliberate play action.
+   if(!autoplay){$('play-note').textContent='Touche Lecture pour reprendre en ligne.';return;}
+   ui.url=t.stream;
+   audio.preload='none';
+   audio.src=ui.url;
+   audio.playbackRate=1;
+   playNow();
+   return;
+  }
+  audio.preload='metadata';
   const blob=await readBlob(id);
   if(gen!==ui.generation)return;
   if(!(blob instanceof Blob) || !blob.size)throw new Error('Données locales introuvables.');
@@ -269,6 +300,10 @@ audio.addEventListener('ended',()=>{
  else { try{audio.currentTime=0;}catch{/* pas nécessaire */}renderPlayer();savePosition();sessionState(); }
 });
 audio.addEventListener('error',()=>{
+ if(ui.url&&track(ui.active)?.stream){
+  const msg='Flux indisponible. Vérifie ta connexion puis touche Lecture pour réessayer.';
+  $('play-note').textContent=msg;notice(msg);return;
+ }
  if(ui.active&&ui.url){$('play-note').textContent='Le lecteur n’a pas pu lire ce fichier.';notice('Cette piste n’a pas pu être lue.');}
 });
 audio.addEventListener('ratechange',()=>{if(audio.playbackRate!==1)audio.playbackRate=1;});
@@ -297,7 +332,11 @@ dialog.addEventListener('cancel',e=>{ e.preventDefault(); closeDialog(); });
 dialog.addEventListener('close',()=>{if(dialogFocus?.isConnected)dialogFocus.focus({preventScroll:true});dialogFocus=null;});
 function trackDetails(id){
  if(ui.busy)return;
- const t=ui.tracks.get(id);if(!t)return;
+ const t=track(id);if(!t)return;
+ if(t.stream){
+  modal(t.title,[node('p',t.artist),node('p','Lecture en ligne sans enregistrement dans la bibliothèque. Le navigateur peut conserver des données temporaires. Le podcast peut contenir de la publicité.'),link('Voir l’épisode',t.source)],[button('Fermer',closeDialog)]);
+  return;
+ }
  const wrongTone=t.collection?'Accordage annoncé par la source.':'Fichier personnel. L’app ne mesure ni ne change son accordage.';
  const lines=[node('p',t.artist+(t.album?' · '+t.album:'')),node('p','Sur cet appareil · '+fmtBytes(t.size)+(t.duration?' · '+fmt(t.duration):'')),
   node('p',t.proof||wrongTone)];
@@ -307,7 +346,7 @@ function trackDetails(id){
  modal(t.title,lines,[button('Fermer',closeDialog),button('Retirer de cet appareil',()=>confirmRemove(id),'pill danger')]);
 }
 function confirmRemove(id){
- const t=ui.tracks.get(id);if(!t)return;
+ const t=track(id);if(!t)return;
  modal('Retirer ce morceau ?',[
   node('p','« '+t.title+' » sera supprimé de la bibliothèque de cette application. Ton ZIP et tes fichiers originaux ne sont pas modifiés.')
  ],[button('Annuler',()=>trackDetails(id)),button('Retirer',()=>deleteTrack(id),'pill danger')]);
@@ -473,8 +512,8 @@ async function init(){
  try{
   for(const t of await listTracks())ui.tracks.set(t.id,t);
   const pos=getPosition();
-  if(pos?.id&&ui.tracks.has(pos.id)){
-   ui.queue=[...new Set(pos.queue)].filter(x=>ui.tracks.has(x));
+  if(pos?.id&&track(pos.id)){
+   ui.queue=track(pos.id).stream?[pos.id]:[...new Set(pos.queue)].filter(x=>ui.tracks.has(x));
    if(!ui.queue.includes(pos.id))ui.queue=library().map(x=>x.id);
    await start(pos.id,{autoplay:false,show:false,at:pos.position});
   }
